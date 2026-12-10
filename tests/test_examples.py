@@ -1,0 +1,32 @@
+"""Every example must keep running and keep saying what its README line promises. Examples that rot are worse than none."""
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# example file -> text its output must contain
+EXPECTED = {
+    "01_quickstart.py": ["SHADOW mode: nothing was blocked", "structural_loop x3"],
+    "02_shadow_to_enforce.py": ["the tool really ran 10 times", "refused on attempt 6", "the tool really ran 5 times"],
+    "03_async_agent.py": ["10 different pages fetched", "refused on attempt 6", "structural_loop"],
+    "04_cost_cap.py": ["step 3: ran", "step 4: refused", "cost_cap"],
+    "05_alerts_to_webhook.py": ["signature valid: True", "severity:        needs_action", "structural_loop"],
+}
+
+
+def test_every_example_file_is_covered_here():
+    on_disk = {p.name for p in (ROOT / "examples").glob("0*.py")}
+    assert on_disk == set(EXPECTED), "add the new example to EXPECTED (or remove the old one)"
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_example_runs_and_says_what_it_promises(name):
+    run = subprocess.run([sys.executable, str(ROOT / "examples" / name)], capture_output=True, text=True,
+                         timeout=60, cwd=ROOT)
+    assert run.returncode == 0, run.stderr
+    assert "Traceback" not in run.stderr
+    for phrase in EXPECTED[name]:
+        assert phrase in run.stdout, f"{name} no longer prints {phrase!r}"

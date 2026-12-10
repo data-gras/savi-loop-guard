@@ -13,15 +13,18 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-No external services, no Docker, no API keys. The whole test suite runs
+No external services, no Docker, no API keys. (Prefer a browser? The repository includes a
+[devcontainer](.devcontainer/devcontainer.json), so "Open in Codespaces" gives you the same setup.) The whole test suite runs
 offline in a couple of seconds. If it doesn't, that's a bug in the package,
 not your environment.
 
 ## Before opening a PR
 
-- Add a test that fails without your change and passes with it. `tests/test_detector.py`
-  has plenty of examples for both the velocity and structural checks.
-- Keep `install_requires` empty. Zero third-party dependencies is a
+- Add a test that fails without your change and passes with it. `tests/test_regressions.py`
+  and `tests/test_detector.py` have plenty of examples.
+- If you add or change an example in `examples/`, add its expected output to `tests/test_examples.py`;
+  that test runs every example so they cannot rot.
+- Keep `dependencies` in `pyproject.toml` empty. Zero third-party dependencies is a
   deliberate, stated feature of this package (see the README); a PR that
   adds one needs a very good reason and will likely be turned down.
 - Run `pytest -q` locally before pushing. CI runs the same command.

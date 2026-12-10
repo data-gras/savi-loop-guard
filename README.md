@@ -1,129 +1,337 @@
 # savi-loop-guard
 
-A zero-dependency Python library that detects when an AI agent is stuck in a
-loop: calling the same tool over and over, or firing calls far faster than
-any real workflow would. Drop it into your own agent code. No account, no
-API key, no network call, ever.
+[![tests](https://github.com/data-gras/savi-loop-guard/actions/workflows/test.yml/badge.svg)](https://github.com/data-gras/savi-loop-guard/actions/workflows/test.yml)
 
-Built by [SAVI](https://datagras.com) as a standalone, dependency-free
-package, so you can detect these patterns in your own agent code without
-an account, an API key, or a dependency on SAVI's platform.
+**Stop an AI agent that is stuck in a loop before it burns your budget.**
+Zero dependencies. No account, no API key, and nothing is sent over the network
+unless you switch on an alert. Starts in
+*shadow mode*, so you can see what it would block before it blocks anything.
+
+An agent that retries the same failing call, or fires hundreds of tool calls
+a minute, can run up a large LLM bill overnight. A line in the system prompt
+saying "don't loop" cannot stop it; a check that sits in front of the tool call can.
 
 ---
 
-## Install
+## Try it
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/data-gras/savi-loop-guard)
+No install needed: that button opens a ready-to-run browser workspace. Or on your own machine:
 
 ```bash
 pip install savi-loop-guard
+savi-loop-guard demo
 ```
 
-No dependencies. Nothing else gets installed alongside it.
+The demo needs no keys and does not wait: it simulates three agents on a fake clock.
+
+```
+STEP 1 - SHADOW mode (the default): the guard watches and reports, nothing is blocked
+  healthy-reader    8 calls   would block: 0   (no false alarms)
+  stuck-searcher    8 calls   would block: 3   first at call 6: agent 'stuck-searcher' called 'search_web' with the same arguments 6 times, the last 5 with the same result (limit 5)
+  runaway-burst    26 calls   would block: 5   first at call 21: agent 'runaway-burst' made 21 calls in 8s (limit 20 per 30s); paused for 120s
+
+STEP 2 - ENFORCE mode: the same traffic, now the guard refuses calls
+  ...
+  The pause cleared by itself: runaway-burst's call 26, 130 seconds later, was allowed.
+```
+
+The dollar figures in the demo are a projection, and the demo says so. Each call is priced
+at $0.148, the median cost of one tool call in public Claude Code runs on Claude Opus 4.5
+at Anthropic's list price, or $0.019 if every input token were cached. At that price the 8
+calls the guard would refuse cost $1.18, and a loop like the stuck searcher's, one call
+every 4 seconds, costs about $133 an hour ($17 cached). The method is in
+[evidence/README.md](evidence/README.md#cost-per-tool-call).
+
+The healthy agent reads eight *different* files and is never touched. The stuck one
+runs the *same* search again and again, gets the same answer every time, and is caught.
+
+**Then try it on your own traffic.** Replay a recorded trace (one JSON object per line) through
+the guard in shadow mode, and see what it would have caught and what it would have saved:
+
+```bash
+savi-loop-guard replay --sample                        # a small synthetic trace that ships with the package
+savi-loop-guard replay your_trace.jsonl                # your own: needs agent_id, tool, timestamp
+```
+
+Arguments are fingerprinted locally and never printed. A day of traffic replays in seconds,
+because the guard reads the timestamps in the file instead of waiting. The file format and
+options are in [examples/README.md](examples/README.md); five runnable examples live there too.
 
 ---
 
-## Quick start
-
-Record each call as your agent makes it, then check for loops whenever you
-want (after every call, on a timer, whatever fits your loop):
+## Use it in your agent (10 lines)
 
 ```python
-from loop_guard import LoopGuard, CallEvent
-from datetime import datetime, timezone
+from loop_guard import LoopGuard
 
-guard = LoopGuard()
+guard = LoopGuard(mode="shadow")        # shadow = watch and report, never block
 
-guard.record(CallEvent(
-    span_id="call_1",
-    agent_id="doc-extractor",
-    timestamp=datetime.now(timezone.utc),
-    tool_call="search_web",
-))
+@guard.protect(agent_id="support-bot")  # works for normal and async functions
+def search_web(query):
+    ...
 
-issues = guard.check()
-for issue in issues:
-    print(issue["type"], issue["agent_id"])
+# ... let your agent run, then:
+print(guard.report().text())            # what it saw, and what it WOULD have blocked
 ```
 
-An `issue` looks like:
+When the report looks right, switch to blocking with one word:
 
 ```python
-{"type": LoopType.VELOCITY, "agent_id": "doc-extractor", "elapsed_s": 12.4, "call_count": 6}
-# or
-{"type": LoopType.STRUCTURAL, "agent_id": "doc-extractor",
- "tool_call": "search_web", "tool_variants": ["search_web", "search_web_v2"], "call_count": 7}
+guard = LoopGuard(mode="enforce")       # a refused call raises LoopDetected before your function runs
 ```
 
-### Prevent the call instead of just observing it
-
-`check_before_call()` records the event and raises immediately if it would
-trip a threshold, for callers who want to stop the loop rather than find
-out about it afterwards:
+Catch it where it suits you:
 
 ```python
-from loop_guard import LoopGuard, CallEvent, LoopDetected
-
-guard = LoopGuard()
+from loop_guard import LoopDetected
 
 try:
-    guard.check_before_call(event)
+    search_web("AI news")
 except LoopDetected as e:
-    print(f"Blocked: {e.loop_type}")  # "velocity_loop" or "structural_loop"
-    print(e.details)                  # the same dict check() would have returned
+    print(e)              # Loop detected (structural_loop): agent 'support-bot' called 'search_web' with the same arguments 6 times, with no results recorded (limit 5)
+    print(e.loop_type)    # "structural_loop", stable and safe to branch on
+    print(e.details)      # the numbers behind it
 ```
 
 ---
 
-## What it detects
+## What it catches
 
-Two independent checks:
+**Rules that can refuse a call** (they only refuse in `enforce` mode):
 
-- **Velocity loop**: more than 5 calls from the same `agent_id` within a
-  30-second window.
-- **Structural loop**: the same tool called more than 5 times, with fuzzy
-  matching so a broken agent can't dodge detection by alternating between
-  near-identical tool names (`search_web` vs `search_web_v2` vs `web_search`
-  count as the same tool if their name tokens overlap enough).
+| Rule | Fires when | Default |
+|---|---|---|
+| `velocity_loop` | One agent makes too many calls in a short window. The agent is then **paused**, and released automatically. | more than 20 calls in 30s, pause 120s |
+| `agent_paused` | A call arrives while the agent is paused. | n/a |
+| `structural_loop` | The **same tool with the same arguments** is called again and again, and it is not getting new results. | more than 5 times within 1 hour. Not refused while the results keep changing (see below) |
+| `step_cap` | A run uses more than `max_steps` calls. | off |
+| `cost_cap` | A run has spent `max_cost_usd`. | off |
 
-All four numbers are configurable:
+**Signals** (recorded and reported, they never refuse a call unless you say so):
+
+| Signal | Meaning |
+|---|---|
+| `spike_score` | Call rate or output size is far above this agent's own normal. Includes a 24-hour spend projection. Can pause the agent if you set `score_action="pause"`. |
+| `tool_hammering` | One tool called very often, with changing arguments. |
+| `circular_calls` | A short cycle of tools repeating, like search, read, search, read, search, read. |
+| `recursive_calls` | An agent nested deeper and deeper inside its own calls. |
+| `agents_calling_each_other` | Agent A calls B, which calls A. |
+| `name_only_repeats` | One tool called more than 10 times in an hour with no arguments given. Without arguments the guard warns but does not refuse (see below). |
+| `repeats_with_new_results` | The same call went past the repeat limit, but its results keep changing (a job-status poll, say), so it was allowed. |
+| `same_result` | One tool returned exactly the same result 5 times in a row: the agent keeps asking without getting anywhere. Empty results (`None`, `True`, `""`, `[]`) are ignored. Set `same_result_action="refuse"` to refuse the next call. |
+
+`recursive_calls` and `agents_calling_each_other` need `parent_span_id` on events (see "Without the decorator" below).
+
+**Same tool, different arguments is not a loop.** An agent reading 30 different files is
+busy, not stuck. `@guard.protect` fingerprints each call's arguments and keeps only a
+short hash, never the arguments themselves. Tool names are matched loosely, so
+`search_web`, `searchWeb`, `search-web` and `search_web_v2` count as one tool.
+
+**Polling for progress is allowed.** An agent polling a job with `job_status("job-7")`
+sends the same arguments every time, but the answer changes: 10%, 20%, 30%. So the
+same-arguments rule refuses a repeat only once its results stop changing: the last 5
+identical, or no results recorded at all. A poll stuck on one answer is refused from the
+call after its 5th identical result. `@guard.protect` records results for you; without it,
+call `guard.record_result(...)` with the call's `args_hash`.
+
+**When no arguments are given** (`args_hash=None`), the guard cannot tell six reads of
+six files from one search run six times, so it can only count calls by tool name. On
+public agent runs (below), refusing above 5 calls an hour by name stopped 819 of 1,153 runs
+without a clear loop (71%), so by default the guard only warns: `name_only_repeats` above 10 calls an hour, and a
+one-time log line the first time it sees such a call. The speed rule and the caps still
+refuse. `LoopGuard(preset="strict")` refuses above 5, as 0.1.0 did, for teams that prefer
+false alarms to missed loops. Passing arguments (or using `@guard.protect`) is the way to
+get loops refused.
+
+---
+
+## Measured on public agent runs
+
+The test replays 1,159 real agent runs (32,590 tool calls, mostly Claude Code) from the public
+[Exgentic/agent-llm-traces](https://huggingface.co/datasets/Exgentic/agent-llm-traces)
+dataset through this version, with default settings and the runs' own timestamps. The
+data does not say which runs looped, so the test uses one strict label: a run is a clear
+loop if one call (same tool, same arguments) got the same result 6 or more times in a row.
+That marks 6 runs; the other 1,153 are runs without a clear loop.
+
+| Rule, and how the runs were replayed | Runs without a clear loop it refuses | Clear loops caught |
+|---|---|---|
+| Same arguments (`structural_loop`) | 5 of 1,153. On inspection all 5 are loops the label missed: in four runs an agent called `finish` 6 times with the same arguments; in one, a speed test returned the same result 5 times in a row | 6 of 6 |
+| Speed (`velocity_loop`, 20 calls in 30 s) | 63 of 1,153 (5.5%) | 0 of 6 |
+| Count by tool name, default (same runs with arguments removed) | 0 beyond the speed rule | 0 of 6 |
+| Count by tool name, `preset="strict"` (same runs with arguments removed) | 819 of 1,153 (71%) | 6 of 6 |
+
+**Why the speed default stays at 20 calls in 30 s.** It matches SAVI's hosted loop
+detection, so limits you tune here carry over. It is a backstop against runaway bursts,
+not a loop detector, and in this data it caught none of the clear loops. Agents often
+ask for many tool calls in one reply (up to 30 at once here), which is what trips it.
+No run without a clear loop went above 60 calls in 30 s. If your agents fan out like
+this, run in shadow mode first, and raise `velocity_call_limit` if the report shows the
+speed rule firing on honest work.
+
+Limits of this test: 6 labelled loops is a small set, the label only sees exact repeats
+where results were recorded, and these are benchmark runs, not production traffic. The
+method and scripts are in [evidence/README.md](evidence/README.md).
+
+---
+
+## Settings
 
 ```python
-guard = LoopGuard(
-    velocity_window_seconds=30,
-    velocity_call_limit=5,
+LoopGuard(
+    mode="shadow",                  # "shadow" or "enforce"
+    velocity_call_limit=20,         # allowed range 2-10,000
+    velocity_window_seconds=30,     # allowed range 5-300
+    pause_seconds=120,              # allowed range 30-3,600
     structural_call_limit=5,
-    tool_fuzzy_similarity_threshold=0.70,
+    repeat_window_seconds=3600,     # how far back identical calls are remembered
+    max_steps=None,                 # e.g. 50
+    max_cost_usd=None,              # e.g. 5.00 (needs add_spend or cost_of, see below)
+    preset="balanced",              # or "strict": refuse a tool called over 5 times an hour with no arguments
+    name_only_call_limit=None,      # no arguments given: refuse above this many calls an hour (warns at half)
+    same_result_limit=5,            # identical results in a row that count as "not changing"; None = off, no hashing
+    same_result_action="signal",    # or "refuse"
+    fail_open=True,                 # if the guard itself breaks: let calls through (True) or refuse (False)
 )
 ```
 
----
+Every setting is checked when you set it, with a plain error message. Change them
+while running, with the person responsible recorded in the audit trail:
 
-## How this compares
+```python
+guard.update_limits(actor="alice", velocity_call_limit=50)
+guard.set_mode("enforce", actor="alice")
+```
 
-A few other standalone Python packages exist for this: `agent-loop-detector`,
-`agent-loop-guard`, `agentguard-kit`. All of them, like `savi-loop-guard`'s
-`record()`/`check()` API, are post-hoc/observational; they analyze calls
-after they happen. `savi-loop-guard` adds `check_before_call()` on top for
-callers who want to prevent the call rather than just observe it, which none
-of those currently offer.
-
----
-
-## Known limitations
-
-`LoopGuard` keeps every recorded event in memory for the life of the
-instance; nothing is ever pruned automatically. That's deliberate:
-structural-loop detection is a *total* call count with no time bound by
-design (a tool called 6 times over 3 hours is still a loop, not just a
-tool called 6 times in 30 seconds), so silently dropping "old" events
-would blind it to exactly the slow, steady loops it exists to catch.
-
-In practice this means: for a short-lived task, a single `LoopGuard()`
-is fine as-is. For a long-running process, create a fresh `LoopGuard()`
-per logical unit of work (e.g. per agent run) rather than holding one
-open indefinitely, so memory doesn't grow without bound.
+**Slow loops:** a loop that repeats the same call every few minutes, getting the same
+answer, is caught at the 6th call. With no arguments given it is warned about, not refused.
+Repeats count only inside `repeat_window_seconds` (1 hour); raise it for slower loops.
+For unattended runs, a cost cap is the backstop that catches what the rules miss.
 
 ---
 
-## License
+## Cost caps and the "what would it have saved" report
 
-MIT. See [LICENSE](LICENSE).
+Tell the guard what a call cost and it can stop a run at a budget, and tell you what
+shadow mode would have saved:
+
+```python
+@guard.protect(agent_id="support-bot", cost_of=lambda reply: reply.usage_usd)
+def call_llm(prompt): ...
+```
+
+(Or call `guard.add_spend("support-bot", cost_usd, tokens_out)` yourself.) Then
+`guard.report()` shows per-agent calls, refusals, spend and **avoidable** spend: the cost
+of calls the guard would have refused. `guard.call_tree()` prints who called whom, with
+flagged calls marked.
+
+---
+
+## Alerts and audit trail
+
+```python
+from loop_guard import LoopGuard, alerts
+
+guard = LoopGuard(
+    notifiers=[
+        alerts.slack("https://hooks.slack.com/services/..."),
+        alerts.pagerduty("YOUR_ROUTING_KEY"),
+        alerts.webhook("https://example.com/hook", secret="..."),   # body signed with HMAC-SHA256
+        # alerts.email(...), or any function that takes one dict
+    ],
+    audit_path="loop_guard_audit.jsonl",
+    audit_secret="...",                                             # signs every audit line
+)
+```
+
+- Alerts are the only part of the package that uses the network, and only for the notifiers you list.
+- Alerts are sent on a background thread, so a slow endpoint never slows your agent.
+- A failing notifier is logged and ignored. It cannot break your agent.
+- One loop is one alert: the same agent and rule alert, log and audit at most once per
+  `alert_cooldown_seconds` (300). `report()` still counts every occurrence.
+- The alert body is a plain dict (`event_type`, `severity`, `summary`, `occurred_at`, `metadata`). In shadow
+  mode `severity` is `info` and the summary says nothing was blocked.
+- Webhook receivers can check a delivery with `alerts.verify_signature(body, header, secret)`.
+- The audit file is JSON lines: every flag, every limit or mode change (with who made it), every
+  reset. With `audit_secret`, `loop_guard.audit.verify_line(line, secret)` detects an edited line.
+
+---
+
+## Without the decorator
+
+If you would rather feed events yourself:
+
+```python
+from datetime import datetime, timezone
+from loop_guard import LoopGuard, CallEvent, fingerprint_args
+
+guard = LoopGuard(mode="enforce")
+
+decision = guard.check_call(CallEvent(
+    span_id="call-1",
+    agent_id="doc-extractor",
+    timestamp=datetime.now(timezone.utc),
+    tool_call="search_web",
+    args_hash=fingerprint_args(query="AI news"),
+    parent_span_id=None,        # set this to enable call_tree() and the nesting signals
+))
+if not decision.allowed:
+    ...                          # decision.blocking_trip.summary says why
+```
+
+`check_call()` obeys `mode`. `check_before_call(event)` always refuses by raising
+`LoopDetected`, and `record()` plus `check()` is the original passive audit of remembered
+history. Start a fresh run with `guard.reset("doc-extractor")`; lift a pause early with
+`guard.resume("doc-extractor")`. After the call, `guard.record_result("doc-extractor",
+"search_web", result, args_hash=...)` tells the guard what came back, so a repeat that is
+getting new answers is not refused (the decorator does this for you; only a short hash of
+the result is kept).
+
+---
+
+## Honest limits
+
+- **It runs inside your process.** It protects calls that go through it. Code that does
+  not use the decorator or `check_call()` is not covered, and it cannot stop a call already in flight.
+- **State is per process.** Several workers each keep their own counts.
+- **Without arguments, a loop is warned about, not refused**, unless you choose
+  `preset="strict"`. Only the speed rule and the caps refuse. Pass `args_hash` (or use the
+  decorator) to get loops refused.
+- **The speed rule refuses honest parallel work at its default.** On public agent runs it
+  would have refused 5.5% of the runs without a clear loop, because agents ask for many tool calls at once.
+  Start in shadow mode and raise `velocity_call_limit` if that matches your agents.
+- **A loop whose results keep changing is not refused** by the same-arguments rule, for
+  example a tool that puts the time in every reply. The speed rule and the caps still apply.
+- **`same_result` only signals by default**, because many honest tools always return the
+  same reply (`{"ok": true}`). Hashing a result takes time in proportion to its size;
+  `same_result_limit=None` switches hashing off.
+- **Shadow mode is the default, so nothing is blocked until you choose `enforce`.**
+  The logs and alerts say "SHADOW" loudly so nobody mistakes it for protection.
+- **Rephrased retries slip past the same-arguments rule**, because the arguments differ.
+  `tool_hammering` and `spike_score` signal on those, but they do not refuse calls.
+- **Audit signatures show a line was edited. They do not stop someone with the secret
+  from writing new lines.**
+- **"Avoidable" spend is an estimate.** It adds up the cost of calls the guard would have refused,
+  assuming those calls were wasted. Treat it as a pointer to where to look, not an invoice.
+- **`replay` loads the whole file into memory** so it can sort by time, and takes cost only from the
+  `cost_usd` you put in the trace.
+- It decides from timestamps on events, so it is deterministic and easy to test: replay a
+  recorded trace and you get the same answer.
+
+---
+
+## Going further
+
+This package is the single-process piece. Running it across many agents and teams,
+with central limits, a shared dashboard and org-wide enforcement is what the hosted
+[SAVI loop detection](https://www.datagras.com/savi/platform/loop-detection) does. Its
+three headline limits (call limit, window, pause length) use the same defaults and
+allowed ranges as this package, so what you tune here carries over.
+
+---
+
+## Contributing and license
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). MIT licensed:
+see [LICENSE](LICENSE).
