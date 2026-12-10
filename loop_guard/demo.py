@@ -100,7 +100,7 @@ def run_demo() -> None:
     print(f"\n  The pause cleared by itself: runaway-burst's call {last_n}, 130 seconds later, "
           f"was {'allowed' if last.allowed else 'still blocked'}.")
 
-    print("\nNext: put it round your own tool with one line, in shadow mode first:\n"
+    print("\nNext: wrap your own tool with one decorator, in shadow mode first:\n"
           "    guard = LoopGuard(mode='shadow')\n"
           "    @guard.protect(agent_id='my-agent')\n"
           "    def my_tool(...): ...")
