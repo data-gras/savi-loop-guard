@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The demo's last hint now says "wrap your own tool with one decorator". It said "one line" and then showed three.
+- README: Codespaces visitors are told to type `savi-loop-guard demo` once the terminal is ready.
+- evidence/README.md: writing to the cache costs more than list input, so a real call can cost slightly more than
+  the list-price figure. The real cost usually sits between the two figures.
+
 ## 0.2.0
 
 Fixes three problems found in 0.1.0 and adds everything needed to try the guard safely.

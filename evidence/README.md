@@ -36,4 +36,4 @@ Basis: the 8,636 such turns in Claude Code runs on Claude Opus 4.5 (the largest 
 | List input price | $0.148 | $0.127 to $0.212 |
 | All input as cache hits | $0.019 | $0.015 to $0.027 |
 
-The traces do not record cache reads, so the real cost sits between the two rows. The demo prints both. Its hourly figure is arithmetic on the demo's own pace (one call every 4 seconds, 900 calls an hour), not a measurement, and a real loop's cost per call grows as its context grows.
+The traces do not record cache reads or writes, so the real cost usually sits between the two rows. Writing to the cache costs more than list input ($6.25 per million tokens for Claude Opus 4.5 with 5-minute caching, from the same page), so a run that writes a lot of cache can come out slightly above the first row. The demo prints both. Its hourly figure is arithmetic on the demo's own pace (one call every 4 seconds, 900 calls an hour), not a measurement, and a real loop's cost per call grows as its context grows.

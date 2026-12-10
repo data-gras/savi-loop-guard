@@ -116,6 +116,7 @@ def test_demo_tells_the_whole_story(capsys):
     assert "a projection, not a bill" in out and "list price" in out
     assert "The 8 calls the guard would refuse here: $1.18 ($0.15 cached)" in out
     assert "costs about $133 an hour" in out and "($17 cached)" in out
+    assert "wrap your own tool with one decorator" in out
 
 
 def test_cli_version_help_and_unknown_command(capsys):
