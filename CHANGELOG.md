@@ -6,6 +6,7 @@
 - README: Codespaces visitors are told to type `savi-loop-guard demo` once the terminal is ready.
 - evidence/README.md: writing to the cache costs more than list input, so a real call can cost slightly more than
   the list-price figure. The real cost usually sits between the two figures.
+- Packaging: the licence is now a plain `license = "MIT"` with `license-files`, the form setuptools 77 and later expect. The old table form stops building in February 2027.
 
 ## 0.2.0
 
