@@ -1,3 +1,51 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "savi-loop-guard"
+dynamic = ["version"]
+description = "Zero-dependency guard for AI agents stuck in a loop: shadow mode first, then enforce"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "SAVI", email = "contact@datagras.com" }]
+dependencies = []   # zero third-party dependencies is a stated feature; see CONTRIBUTING.md
+keywords = ["llm", "ai", "agent", "loop-detection", "circuit-breaker", "guardrails",
+            "observability", "reliability", "savi"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: System :: Monitoring",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2.0"]
+
+[project.scripts]
+savi-loop-guard = "loop_guard.__main__:main"
+
+[project.urls]
+Homepage = "https://www.datagras.com/savi/platform/loop-detection"
+"Bug Tracker" = "https://github.com/data-gras/savi-loop-guard/issues"
+Changelog = "https://github.com/data-gras/savi-loop-guard/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["loop_guard*"]
+
+[tool.setuptools.package-data]
+loop_guard = ["sample_trace.jsonl"]
+
+[tool.setuptools.dynamic]
+version = { attr = "loop_guard.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

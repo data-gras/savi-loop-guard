@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      # The 10-second demo is the first thing a new user runs, so CI makes sure it never breaks.
+      - run: savi-loop-guard demo
+      - run: savi-loop-guard replay --sample
+
+  # The tests above run from the source folder. This job checks what a pip user actually gets:
+  # build the wheel, install it in an empty environment, and run it from a different directory.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build, install in a clean environment, and run
+        run: |
+          pip wheel . --no-deps -w dist
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl
+          /tmp/clean/bin/pip list
+          cd /tmp   # away from the source tree, so only the installed package can be imported
+          /tmp/clean/bin/savi-loop-guard demo
+          /tmp/clean/bin/savi-loop-guard replay --sample

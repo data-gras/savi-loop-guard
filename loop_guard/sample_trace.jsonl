@@ -1,0 +1,96 @@
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:00:00Z", "args": {"path": "reports/q1/section_0.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:00:20Z", "args": {"path": "reports/q2/section_1.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:00:40Z", "args": {"path": "reports/q3/section_2.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:01:00Z", "args": {"path": "reports/q4/section_3.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:01:20Z", "args": {"path": "reports/q1/section_4.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:01:25Z", "args": {"path": "drafts/part_4.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:01:40Z", "args": {"path": "reports/q2/section_5.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:02:00Z", "args": {"path": "reports/q3/section_6.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:02:20Z", "args": {"path": "reports/q4/section_7.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:02:40Z", "args": {"path": "reports/q1/section_8.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:03:00Z", "args": {"path": "reports/q2/section_9.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:03:05Z", "args": {"path": "drafts/part_9.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:03:20Z", "args": {"path": "reports/q3/section_10.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:03:40Z", "args": {"path": "reports/q4/section_11.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:04:00Z", "args": {"path": "reports/q1/section_12.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:04:20Z", "args": {"path": "reports/q2/section_13.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:04:40Z", "args": {"path": "reports/q3/section_14.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:04:45Z", "args": {"path": "drafts/part_14.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:05:00Z", "args": {"path": "reports/q4/section_15.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:05:20Z", "args": {"path": "reports/q1/section_16.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:05:40Z", "args": {"path": "reports/q2/section_17.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:06:00Z", "args": {"path": "reports/q3/section_18.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:06:20Z", "args": {"path": "reports/q4/section_19.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:06:25Z", "args": {"path": "drafts/part_19.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:06:40Z", "args": {"path": "reports/q1/section_20.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:07:00Z", "args": {"path": "reports/q2/section_21.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:07:20Z", "args": {"path": "reports/q3/section_22.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:07:40Z", "args": {"path": "reports/q4/section_23.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:08:00Z", "args": {"path": "reports/q1/section_24.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:08:05Z", "args": {"path": "drafts/part_24.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:08:20Z", "args": {"path": "reports/q2/section_25.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:08:40Z", "args": {"path": "reports/q3/section_26.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:09:00Z", "args": {"path": "reports/q4/section_27.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:09:20Z", "args": {"path": "reports/q1/section_28.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "read_file", "timestamp": "2026-03-02T09:09:40Z", "args": {"path": "reports/q2/section_29.md"}, "cost_usd": 0.004, "tokens_out": 120}
+{"agent_id": "report-writer", "tool": "write_file", "timestamp": "2026-03-02T09:09:45Z", "args": {"path": "drafts/part_29.md"}, "cost_usd": 0.012, "tokens_out": 400}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:10:00Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:10:25Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:10:50Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:11:15Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:11:40Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:12:05Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:12:30Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:12:55Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:13:20Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:13:45Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:14:10Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:14:35Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:15:00Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "support-bot", "tool": "search_web", "timestamp": "2026-03-02T09:15:25Z", "args": {"query": "refund policy order 88123"}, "cost_usd": 0.006, "tokens_out": 120}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:00Z", "args": {"url": "https://example.com/page/0"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:00.400000Z", "args": {"url": "https://example.com/page/1"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:00.800000Z", "args": {"url": "https://example.com/page/2"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:01.200000Z", "args": {"url": "https://example.com/page/3"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:01.600000Z", "args": {"url": "https://example.com/page/4"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:02Z", "args": {"url": "https://example.com/page/5"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:02.400000Z", "args": {"url": "https://example.com/page/6"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:02.800000Z", "args": {"url": "https://example.com/page/7"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:03.200000Z", "args": {"url": "https://example.com/page/8"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:03.600000Z", "args": {"url": "https://example.com/page/9"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:04Z", "args": {"url": "https://example.com/page/10"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:04.400000Z", "args": {"url": "https://example.com/page/11"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:04.800000Z", "args": {"url": "https://example.com/page/12"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:05.200000Z", "args": {"url": "https://example.com/page/13"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:05.600000Z", "args": {"url": "https://example.com/page/14"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:06Z", "args": {"url": "https://example.com/page/15"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:06.400000Z", "args": {"url": "https://example.com/page/16"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:06.800000Z", "args": {"url": "https://example.com/page/17"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:07.200000Z", "args": {"url": "https://example.com/page/18"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:07.600000Z", "args": {"url": "https://example.com/page/19"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:08Z", "args": {"url": "https://example.com/page/20"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:08.400000Z", "args": {"url": "https://example.com/page/21"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:08.800000Z", "args": {"url": "https://example.com/page/22"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:09.200000Z", "args": {"url": "https://example.com/page/23"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:09.600000Z", "args": {"url": "https://example.com/page/24"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:10Z", "args": {"url": "https://example.com/page/25"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:10.400000Z", "args": {"url": "https://example.com/page/26"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:10.800000Z", "args": {"url": "https://example.com/page/27"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:11.200000Z", "args": {"url": "https://example.com/page/28"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:11.600000Z", "args": {"url": "https://example.com/page/29"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:12Z", "args": {"url": "https://example.com/page/30"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:12.400000Z", "args": {"url": "https://example.com/page/31"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:12.800000Z", "args": {"url": "https://example.com/page/32"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:13.200000Z", "args": {"url": "https://example.com/page/33"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:13.600000Z", "args": {"url": "https://example.com/page/34"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:14Z", "args": {"url": "https://example.com/page/35"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:14.400000Z", "args": {"url": "https://example.com/page/36"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:14.800000Z", "args": {"url": "https://example.com/page/37"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:15.200000Z", "args": {"url": "https://example.com/page/38"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:25:15.600000Z", "args": {"url": "https://example.com/page/39"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:40:00Z", "args": {"url": "https://example.com/late/0"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:40:30Z", "args": {"url": "https://example.com/late/1"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:41:00Z", "args": {"url": "https://example.com/late/2"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:41:30Z", "args": {"url": "https://example.com/late/3"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:42:00Z", "args": {"url": "https://example.com/late/4"}, "cost_usd": 0.002, "tokens_out": 60}
+{"agent_id": "crawler", "tool": "fetch_page", "timestamp": "2026-03-02T09:42:30Z", "args": {"url": "https://example.com/late/5"}, "cost_usd": 0.002, "tokens_out": 60}

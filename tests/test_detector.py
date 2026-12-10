@@ -18,7 +18,7 @@ def _event(agent_id, seconds_offset=0, tool_call=None, span_id=None):
     )
 
 
-# ── Velocity / structural trip and no-trip scenarios ────────────────────────
+# Velocity / structural trip and no-trip scenarios
 
 def test_velocity_loop_detected():
     guard = LoopGuard(velocity_window_seconds=30, velocity_call_limit=5, structural_call_limit=5)
@@ -59,7 +59,7 @@ def test_thresholds_configurable():
     assert any(i["type"] == LoopType.VELOCITY for i in issues)
 
 
-# ── Fuzzy tool-name matching ─────────────────────────────────────────────────
+# Fuzzy tool-name matching
 
 class TestToolTokens:
     def _fn(self, name):
@@ -154,7 +154,7 @@ class TestDetectLoopsFuzzy:
         assert structural and "tool_variants" in structural[0]
 
 
-# ── check_before_call() / LoopDetected — the genuine gap vs. real competitors ──
+# check_before_call() and LoopDetected
 
 def test_check_before_call_raises_on_velocity_trip():
     guard = LoopGuard(velocity_window_seconds=30, velocity_call_limit=5, structural_call_limit=5)
@@ -198,6 +198,7 @@ def test_check_before_call_raises_on_structural_trip():
     guard = LoopGuard(
         velocity_window_seconds=30, velocity_call_limit=10,  # high enough to not also trip
         structural_call_limit=3, tool_fuzzy_similarity_threshold=0.70,
+        name_only_call_limit=3,   # these events carry no arguments, so the name-only limit applies
     )
     for i in range(3):
         guard.check_before_call(_event("agent1", seconds_offset=i * 10, tool_call="search_web", span_id=f"s{i}"))
@@ -279,7 +280,8 @@ def test_loop_detected_details_carry_the_real_fields():
     assert "elapsed_s" in details
     assert details["call_count"] == 6
 
-    guard2 = LoopGuard(velocity_window_seconds=30, velocity_call_limit=10, structural_call_limit=3)
+    guard2 = LoopGuard(velocity_window_seconds=30, velocity_call_limit=10, structural_call_limit=3,
+                       name_only_call_limit=3)
     for i in range(3):
         guard2.check_before_call(_event("agent2", seconds_offset=i * 10, tool_call="search_web", span_id=f"t{i}"))
     with pytest.raises(LoopDetected) as exc_info2:
@@ -292,7 +294,7 @@ def test_loop_detected_details_carry_the_real_fields():
 
 
 def test_fuzzy_threshold_boundary_with_genuine_partial_overlap():
-    # "search_web" vs "search_web_v2" is NOT a valid pair for this: the v2
+    # "search_web" vs "search_web_v2" is not a valid pair for this: the v2
     # suffix is stripped by _tool_tokens() before Jaccard ever runs, so
     # those two are token-identical regardless of threshold (see
     # TestToolTokens.test_strips_v_suffix above). "search_web" vs
