@@ -26,9 +26,10 @@ from loop_guard.agent_state import AgentState
 from loop_guard.alerts import Alerter
 from loop_guard.audit import AuditLog
 from loop_guard.decisions import (ALERT_KINDS, Decision, LoopDetected, LoopGuardError,  # noqa: F401 (re-exported)
-                                  LoopType, Trip)
+                                  LoopType, Trip, raise_for)
 from loop_guard.limits import PRESETS, Limits
 from loop_guard.report import AgentStats, Report, render_call_tree
+from loop_guard.rules import Rule
 from loop_guard.signals import ancestry_signals
 from loop_guard.tool_names import _canonical_tool, _jaccard, _tool_tokens  # noqa: F401 (older imports use these)
 
@@ -94,6 +95,8 @@ class LoopGuard:
         audit_secret: Optional[str] = None,
         max_history: int = 10_000,
         clock: "Optional[Callable[[], datetime]]" = None,
+        rules: "Optional[list[Rule]]" = None,
+        approver: "Optional[Callable[[dict], bool]]" = None,
     ):
         """
         The first four arguments are the original v0.1 ones. Everything after the `*` is new
@@ -112,6 +115,10 @@ class LoopGuard:
         audit_path      JSON-lines file for flags and settings changes. audit_secret signs each line.
         max_history     How many calls the passive check() can look back over.
         clock           Where "now" comes from for @protect. Tests pass a fake one.
+        rules           Tool rules checked on each call's arguments (see loop_guard.rules). They follow
+                        `mode` unless a rule has its own.
+        approver        Called with a request dict when an enforcing approval rule trips; the call runs
+                        only if it returns True. With no approver, such calls are refused.
         """
         if preset not in PRESETS:
             raise ValueError(f"preset must be one of {sorted(PRESETS)} (got {preset!r})")
@@ -143,8 +150,14 @@ class LoopGuard:
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.alerter = Alerter(notifiers, alert_cooldown_seconds)
         self.audit = AuditLog(audit_path, audit_secret)
+        self.rules: "list[Rule]" = self._valid_rules(rules)
+        self.approver = approver
+        self._warned_no_arguments: "set[str]" = set()
+        if any(r.kind == "approval_above" for r in self.rules) and approver is None:
+            logger.warning("loop-guard has an approval rule but no approver, so calls that need approval "
+                           "will be refused when enforcing. Pass approver=... to ask someone.")
 
-        self._lock = threading.RLock()                 # one lock: the guard is safe to share between threads
+        self._lock = threading.RLock()                # one lock: the guard is safe to share between threads
         self._events: "OrderedDict[str, CallEvent]" = OrderedDict()   # remembered calls, newest last
         self._orphans: "dict[str, list[CallEvent]]" = defaultdict(list)
         self._spans: OrderedDict = OrderedDict()       # span_id -> (agent_id, parent_span_id)
@@ -225,54 +238,95 @@ class LoopGuard:
 
     # Live decisions
 
-    def check_call(self, event: CallEvent) -> Decision:
+    def check_call(self, event: CallEvent, arguments: Optional[dict] = None) -> Decision:
         """Decide about one call, obeying `mode`. Safe by default: if the guard itself fails, the
         error is logged and the call is allowed (fail_open=True). Returns a Decision; raises nothing
-        for a refused call, the caller (or @protect) acts on decision.allowed."""
+        for a refused call, the caller (or @protect) acts on decision.allowed.
+
+        `arguments` (name -> value) is what tool rules are checked against. It is read, never stored."""
         try:
-            return self._decide(event, enforce=(self.mode == "enforce"))
+            return self._decide(event, enforce=(self.mode == "enforce"), arguments=arguments)
         except Exception as exc:
             logger.exception("loop-guard failed while checking a call")
             if self.fail_open:
                 return Decision()
             raise LoopGuardError("loop-guard could not check this call and fail_open is False") from exc
 
-    def check_before_call(self, event: CallEvent) -> None:
-        """Same live decision, but always enforcing: raises LoopDetected if a refusing rule trips on
-        this call (or the agent is paused). Ignores `mode`. Errors inside the guard are not swallowed."""
-        trip = self._decide(event, enforce=True).blocking_trip
-        if trip:
-            raise LoopDetected(trip.kind.value, trip.details, trip.summary)
+    def check_before_call(self, event: CallEvent, arguments: Optional[dict] = None) -> None:
+        """Same live decision, but always enforcing: raises LoopDetected (RuleBroken for a tool rule) if a
+        refusing rule trips on this call (or the agent is paused). Ignores `mode`. Errors inside the guard
+        are not swallowed."""
+        raise_for(self._decide(event, enforce=True, arguments=arguments))
 
     def protect(self, agent_id: str, *, tool: Optional[str] = None, cost_of: Optional[Callable] = None):
         """Decorator: guard a function (sync or async). See loop_guard/protect.py."""
         from loop_guard.protect import protect
         return protect(self, agent_id, tool=tool, cost_of=cost_of)
 
-    def _decide(self, event: CallEvent, enforce: bool) -> Decision:
+    def _decide(self, event: CallEvent, enforce: bool, arguments: Optional[dict] = None) -> Decision:
         with self._lock:
-            self.record(event)
-            if not event.agent_id:
-                return Decision()   # calls with no agent id cannot be tracked
+            decision = self._judge(event, enforce, arguments)
+        if decision.trips:
+            self._ask_approver(event, decision, arguments)   # outside the lock: a person may take minutes
+        with self._lock:
+            if event.agent_id:
+                self._after_decision(event, decision)
+        return decision
 
-            if event.tool_call and event.args_hash is None and not self._warned_name_only:
-                self._warned_name_only = True
-                if self.limits.name_only_call_limit is None:
-                    effect = "the guard can warn about repeats but will not refuse them"
-                else:
-                    effect = f"a tool is refused above {self.limits.name_only_call_limit} calls an hour"
-                logger.warning("loop-guard: calls to '%s' have no args_hash, so repeats are counted by tool name "
-                               "only and %s. Pass args_hash, or use @guard.protect, for precise detection.",
-                               event.tool_call, effect)
+    def _judge(self, event: CallEvent, enforce: bool, arguments: Optional[dict]) -> Decision:
+        """Every trip for this call, loop rules and tool rules together. Caller holds the lock."""
+        self.record(event)
+        if not event.agent_id:
+            return Decision()   # calls with no agent id cannot be tracked
 
-            state = self._states.setdefault(event.agent_id, AgentState(event.agent_id))
-            trips = state.judge(event, self.limits, enforce)
-            trips += ancestry_signals(event, self._spans, self.limits, enforce)
-            self._remember_span(event)
+        if event.tool_call and event.args_hash is None and not self._warned_name_only:
+            self._warned_name_only = True
+            if self.limits.name_only_call_limit is None:
+                effect = "the guard can warn about repeats but will not refuse them"
+            else:
+                effect = f"a tool is refused above {self.limits.name_only_call_limit} calls an hour"
+            logger.warning("loop-guard: calls to '%s' have no args_hash, so repeats are counted by tool name "
+                           "only and %s. Pass args_hash, or use @guard.protect, for precise detection.",
+                           event.tool_call, effect)
 
-            decision = Decision(trips)
-            self._after_decision(event, decision)
-            return decision
+        state = self._states.setdefault(event.agent_id, AgentState(event.agent_id))
+        trips = state.judge(event, self.limits, enforce)
+        trips += ancestry_signals(event, self._spans, self.limits, enforce)
+        trips += self._rule_trips(event, enforce, arguments)
+        self._remember_span(event)
+        return Decision(trips)
+
+    def _rule_trips(self, event: CallEvent, enforce: bool, arguments: Optional[dict]) -> "list[Trip]":
+        rules = [r for r in self.rules if r.tool == event.tool_call]
+        if not rules:
+            return []
+        if arguments is None:
+            if event.tool_call not in self._warned_no_arguments:
+                self._warned_no_arguments.add(event.tool_call)
+                logger.warning("loop-guard has rules for '%s' but was given no arguments for it, so they were "
+                               "not checked. Use @guard.protect, or pass arguments= to check_call().",
+                               event.tool_call)
+            return []
+        return [t for t in (r.check(event.agent_id, arguments, enforce) for r in rules) if t]
+
+    def _ask_approver(self, event: CallEvent, decision: Decision, arguments: Optional[dict]) -> None:
+        """Lift an enforced approval trip when the approver says yes. Asked only if nothing else refuses the call."""
+        waiting = [t for t in decision.trips if t.enforced and t.kind == LoopType.NEEDS_APPROVAL]
+        if not waiting or any(t.enforced and t.kind != LoopType.NEEDS_APPROVAL for t in decision.trips):
+            return
+        for trip in waiting:
+            approved = False
+            if self.approver is not None:
+                request = {"agent_id": trip.agent_id, "tool": trip.details["tool"], "rule": trip.details["rule"],
+                           "summary": trip.summary, "arguments": dict(arguments or {})}
+                try:
+                    approved = self.approver(request) is True
+                except Exception:
+                    logger.warning("loop-guard approver failed, so the call is refused", exc_info=True)
+            trip.enforced = trip.refuses_call = not approved
+            trip.details["approved"] = approved
+            self.audit.write("approval", agent_id=trip.agent_id, rule=trip.details["rule"], approved=approved,
+                             asked=self.approver is not None)
 
     def _remember_span(self, event: CallEvent) -> None:
         self._spans[event.span_id] = (event.agent_id, event.parent_span_id)
@@ -294,7 +348,8 @@ class LoopGuard:
             # runaway agent cannot flood the logs or the audit file. The report still counts every one.
             if not self._worth_noting(trip, event.timestamp):
                 continue
-            label = "BLOCKED" if trip.enforced else ("SHADOW, not blocking" if trip.refuses_call else "signal")
+            label = ("BLOCKED" if trip.enforced else "APPROVED" if trip.details.get("approved")
+                     else "SHADOW, not blocking" if trip.refuses_call else "signal")
             logger.warning("loop-guard [%s] %s", label, trip.summary)
             self.audit.write("trip", agent_id=trip.agent_id, rule=trip.kind.value, enforced=trip.enforced,
                              summary=trip.summary, details=trip.details)
@@ -304,7 +359,7 @@ class LoopGuard:
     def _worth_noting(self, trip: Trip, now: datetime) -> bool:
         """True the first time an (agent, rule) pair fires, then False until `alert_cooldown_seconds` pass.
         Uses the event's own time (not the wall clock) so replays behave the same as live runs."""
-        key = (trip.agent_id, trip.kind)
+        key = (trip.agent_id, trip.kind, trip.details.get("rule"))   # each tool rule is noted on its own
         last = self._last_noted.get(key)
         if last is not None and 0 <= (now - last).total_seconds() < self.alerter.cooldown_seconds:
             return False
@@ -376,6 +431,23 @@ class LoopGuard:
             self.limits = new
             self.audit.write("limits_changed", actor=actor, changes=diff)
         return new
+
+    def update_rules(self, rules: "list[Rule]", *, actor: str) -> None:
+        """Replace the tool rules while running. Audited with who did it and the rules before and after."""
+        new = self._valid_rules(rules)
+        with self._lock:
+            old, self.rules = self.rules, new
+            self.audit.write("rules_changed", actor=actor,
+                             changes={"rules": [[r.as_dict() for r in old], [r.as_dict() for r in new]]})
+
+    @staticmethod
+    def _valid_rules(rules) -> "list[Rule]":
+        rules = list(rules or [])
+        for r in rules:
+            if not isinstance(r, Rule):
+                raise TypeError(f"rules must be Rule objects (got {type(r).__name__}); use loop_guard.load_rules "
+                                "for JSON")
+        return rules
 
     def set_mode(self, mode: str, *, actor: str) -> None:
         """Switch between "shadow" and "enforce". Audited, because this is the change that matters most."""

@@ -22,7 +22,7 @@ from hashlib import sha256
 from typing import Callable, Optional
 from urllib.parse import urlparse
 
-from loop_guard.decisions import Trip
+from loop_guard.decisions import RULE_KINDS, Trip
 
 logger = logging.getLogger("loop_guard")
 
@@ -34,7 +34,7 @@ def build_alert(trip: Trip, occurred_at: datetime) -> dict:
     """The dict every notifier receives."""
     metadata = {k: v for k, v in trip.details.items() if k not in ("type", "agent_id")}
     return {
-        "event_type": "loop_detected",
+        "event_type": "rule_broken" if trip.kind in RULE_KINDS else "loop_detected",
         "severity": "needs_action" if trip.enforced else "info",   # info = shadow mode, nothing was blocked
         "summary": ("" if trip.enforced else "[shadow: not blocking] ") + trip.summary,
         "occurred_at": occurred_at.isoformat(),
@@ -55,7 +55,7 @@ class Alerter:
     def send(self, trip: Trip, now: datetime) -> None:
         if not self.notifiers:
             return
-        key = (trip.agent_id, trip.kind)
+        key = (trip.agent_id, trip.kind, trip.details.get("rule"))
         last = self._last_sent.get(key)
         if last is not None and 0 <= (now - last).total_seconds() < self.cooldown_seconds:
             return

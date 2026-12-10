@@ -17,6 +17,7 @@ from tests.helpers import call
 NETWORK_MODULES = {"socket", "ssl", "http", "urllib", "urllib3", "requests", "httpx", "aiohttp", "websockets",
                    "smtplib", "ftplib", "xmlrpc", "subprocess", "boto3", "grpc"}
 ALLOWED_TO_USE_NETWORK = {"alerts.py"}
+STRING_ONLY = {"urllib.parse"}   # splits a URL into parts; sends nothing (rules.py reads a URL's host with it)
 PACKAGE = Path(__file__).resolve().parent.parent / "loop_guard"
 
 
@@ -24,17 +25,16 @@ def _imported_modules(path: Path) -> set:
     found = set()
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
-            found |= {a.name.split(".")[0] for a in node.names}
+            found |= {a.name for a in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            found.add(node.module.split(".")[0])
-    return found
+            found.add(node.module)
+    return {m for m in found if m.split(".")[0] in NETWORK_MODULES and m not in STRING_ONLY}
 
 
 def test_only_the_alerts_module_imports_a_network_module():
     sources = list(PACKAGE.rglob("*.py"))
     assert len(sources) > 5, f"found only {len(sources)} source files under {PACKAGE}: wrong folder?"
-    offenders = {p.name: _imported_modules(p) & NETWORK_MODULES
-                 for p in sources if p.name not in ALLOWED_TO_USE_NETWORK}
+    offenders = {p.name: _imported_modules(p) for p in sources if p.name not in ALLOWED_TO_USE_NETWORK}
     assert not any(offenders.values()), {k: v for k, v in offenders.items() if v}
 
 

@@ -16,8 +16,9 @@ import inspect
 import json
 import logging
 import uuid
+from typing import Optional
 
-from loop_guard.decisions import LoopDetected
+from loop_guard.decisions import raise_for
 
 logger = logging.getLogger("loop_guard")
 
@@ -38,17 +39,20 @@ def protect(guard, agent_id: str, *, tool=None, cost_of=None):
 
     def decorator(fn):
         name = tool or fn.__name__
+        signature = _signature(fn)
+        _check_rules_fit(guard, name, signature)
 
         def before(args, kwargs) -> str:
-            """Ask the guard first. Raises LoopDetected only if the guard is enforcing and says no."""
+            """Ask the guard first. Raises LoopDetected (RuleBroken for a tool rule) only if the guard
+            is enforcing and says no."""
             args_hash = fingerprint_args(*args, **kwargs)
             event = CallEvent(
                 span_id=uuid.uuid4().hex, agent_id=agent_id, timestamp=guard.clock(),
                 tool_call=name, args_hash=args_hash,
             )
-            trip = guard.check_call(event).blocking_trip
-            if trip:
-                raise LoopDetected(trip.kind.value, trip.details, trip.summary)
+            has_rules = any(r.tool == name for r in guard.rules)
+            arguments = _named_arguments(signature, args, kwargs) if has_rules else None
+            raise_for(guard.check_call(event, arguments))
             return args_hash
 
         def after(result, args_hash: str) -> None:
@@ -81,3 +85,41 @@ def protect(guard, agent_id: str, *, tool=None, cost_of=None):
         return wrapper
 
     return decorator
+
+
+def _signature(fn) -> "Optional[inspect.Signature]":
+    try:
+        return inspect.signature(fn)
+    except (TypeError, ValueError):
+        return None   # some built-ins have no signature; rules then see keyword arguments only
+
+
+def _named_arguments(signature, args, kwargs) -> dict:
+    """The call's arguments by parameter name, defaults included. Read for the rules, never stored."""
+    if signature is None:
+        return dict(kwargs)
+    try:
+        bound = signature.bind(*args, **kwargs)
+    except TypeError:
+        return dict(kwargs)   # the call itself will fail with Python's own error
+    bound.apply_defaults()
+    named = {}
+    for param, value in bound.arguments.items():
+        if signature.parameters[param].kind is inspect.Parameter.VAR_KEYWORD:
+            named.update(value)
+        else:
+            named[param] = value
+    return named
+
+
+def _check_rules_fit(guard, name: str, signature) -> None:
+    """A rule naming an argument the tool does not have would never fire, so refuse it at decoration time."""
+    if signature is None:
+        return
+    params = signature.parameters
+    if any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return
+    for rule in guard.rules:
+        if rule.tool == name and rule.arg not in params:
+            raise ValueError(f"rule '{rule.name}' checks argument '{rule.arg}', but '{name}' has no such "
+                             f"parameter (it has: {', '.join(params) or 'none'})")
