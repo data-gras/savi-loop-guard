@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - The demo's last hint now says "wrap your own tool with one decorator". It said "one line" and then showed three.
 - README: Codespaces visitors are told to type `savi-loop-guard demo` once the terminal is ready.
