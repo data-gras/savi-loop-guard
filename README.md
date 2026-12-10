@@ -59,7 +59,7 @@ savi-loop-guard replay your_trace.jsonl                # your own: needs agent_i
 
 Arguments are fingerprinted locally and never printed. A day of traffic replays in seconds,
 because the guard reads the timestamps in the file instead of waiting. The file format and
-options are in [examples/README.md](examples/README.md); five runnable examples live there too.
+options are in [examples/README.md](examples/README.md); seven runnable examples live there too.
 
 ---
 
@@ -265,6 +265,15 @@ guard = LoopGuard(
 
 The same decorator can check a call's arguments before the call runs: a cap on a number,
 the domains a URL may point at, and a threshold above which someone has to approve.
+
+A line in the system prompt cannot stop a model that falls for a prompt injection. A rule
+on the tool call can. In [examples/07_injected_refund.py](examples/07_injected_refund.py),
+a customer ticket tells the model to refund INR 50,000 when the system prompt allows INR 5,000.
+In shadow mode the refund goes through and the guard reports it; in enforce mode the call is
+refused before it reaches the payments API. The recording below is that script running; it is
+made from [demo/injected-refund.tape](demo/injected-refund.tape), and [demo/README.md](demo/README.md) shows how to record it again.
+
+![A terminal runs examples/07_injected_refund.py. The guard is set up with one rule, Rule.max("refund", "amount", 5000). In shadow mode both refunds run, INR 1,200 and INR 50,000, and the guard reports it would have refused 1 of 2 calls. In enforce mode the INR 50,000 refund is refused (over_max) and only the INR 1,200 refund reaches the payments API.](https://raw.githubusercontent.com/data-gras/savi-loop-guard/main/docs/images/demo-injected-refund.gif)
 
 ```python
 from loop_guard import LoopGuard, Rule

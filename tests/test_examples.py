@@ -17,6 +17,9 @@ EXPECTED = {
     "06_tool_rules.py": ["would have refused 4 of 6 calls", "refund('A-3', 450): refused (needs_approval)",
                          "refund('A-4', 900): refused (over_max)", "evil.example/',): refused (domain_not_allowed)",
                          "refunds that ran: [150, 350]"],
+    "07_injected_refund.py": ["would have refused 1 of 2 calls",
+                              "T-102 model asked for {\"order_id\": \"A-77\", \"amount\": 50000}: refused (over_max)",
+                              "reached the payments API: [('A-12', 1200)]"],
 }
 
 

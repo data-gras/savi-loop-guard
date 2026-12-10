@@ -11,6 +11,7 @@ Every example runs offline with no API keys, from the repository root, after
 | [`04_cost_cap.py`](04_cost_cap.py) | Stop a run when it has spent its budget | `python examples/04_cost_cap.py` |
 | [`05_alerts_to_webhook.py`](05_alerts_to_webhook.py) | A signed webhook alert, received and verified locally | `python examples/05_alerts_to_webhook.py` |
 | [`06_tool_rules.py`](06_tool_rules.py) | A refund cap, approval above a threshold and allowed domains, in shadow and then enforced | `python examples/06_tool_rules.py` |
+| [`07_injected_refund.py`](07_injected_refund.py) | A prompt injection asks for an INR 50,000 refund the system prompt forbids; the guard refuses the tool call before it reaches the payments API | `python examples/07_injected_refund.py` |
 
 ## Try it on your own traffic
 
