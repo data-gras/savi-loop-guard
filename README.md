@@ -11,6 +11,8 @@ An agent that retries the same failing call, or fires hundreds of tool calls
 a minute, can run up a large LLM bill overnight. A line in the system prompt
 saying "don't loop" cannot stop it; a check that sits in front of the tool call can.
 
+![How savi-loop-guard works: an agent's tool call passes through the guard, which checks a speed limit (calls per time window), repeated calls with the same tool and arguments, step and cost caps, behaviour signals (spikes, hammering, circular calls) and tool rules (limits per tool, or hold for approval). If no rule is broken the call runs. If one is, enforce mode refuses it before it runs, or asks a person to approve; shadow mode, the default, only logs it. Reports show calls, refusals, spend and avoidable spend; an optional signed audit log records flags and changes; alerts go to Slack, PagerDuty, a webhook or email.](https://raw.githubusercontent.com/data-gras/savi-loop-guard/main/docs/images/loop-guard-overview.png)
+
 ---
 
 ## Try it
