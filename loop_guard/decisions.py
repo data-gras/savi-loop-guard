@@ -20,6 +20,11 @@ class LoopType(str, Enum):
     STEP_CAP = "step_cap"             # the run used up its max_steps
     COST_CAP = "cost_cap"             # the run used up its max_cost_usd
 
+    # Tool rules (rules.py): what a call may do, judged on its arguments
+    OVER_MAX = "over_max"                      # a number argument above the rule's limit
+    DOMAIN_NOT_ALLOWED = "domain_not_allowed"  # a URL argument outside the allowed domains
+    NEEDS_APPROVAL = "needs_approval"          # above the approval threshold and not approved
+
     # Signals: recorded and reported, they never refuse a call on their own
     SPIKE_SCORE = "spike_score"            # call rate or output size far above this agent's own normal
     TOOL_HAMMERING = "tool_hammering"      # one tool called very often, with changing arguments
@@ -32,11 +37,13 @@ class LoopType(str, Enum):
 
 
 # Kinds that refuse the call when the guard is enforcing.
-REFUSING_KINDS = {LoopType.VELOCITY, LoopType.STRUCTURAL, LoopType.PAUSED, LoopType.STEP_CAP, LoopType.COST_CAP}
+RULE_KINDS = {LoopType.OVER_MAX, LoopType.DOMAIN_NOT_ALLOWED, LoopType.NEEDS_APPROVAL}
+REFUSING_KINDS = {LoopType.VELOCITY, LoopType.STRUCTURAL, LoopType.PAUSED, LoopType.STEP_CAP,
+                  LoopType.COST_CAP} | RULE_KINDS
 
 # Kinds worth alerting a human about. PAUSED is left out because the VELOCITY alert already told them.
 ALERT_KINDS = {LoopType.VELOCITY, LoopType.STRUCTURAL, LoopType.STEP_CAP, LoopType.COST_CAP,
-               LoopType.SPIKE_SCORE}   # not SAME_RESULT: tools with a fixed reply like {"ok": true} would page people
+               LoopType.SPIKE_SCORE, LoopType.OVER_MAX, LoopType.DOMAIN_NOT_ALLOWED}   # not SAME_RESULT: tools with a fixed reply like {"ok": true} would page people
 
 
 @dataclass
@@ -81,8 +88,9 @@ class Decision:
 
     @property
     def blocking_trip(self) -> "Optional[Trip]":
-        """The first trip that is actually refusing this call, or None."""
-        return next((t for t in self.trips if t.enforced), None)
+        """The trip refusing this call, or None. A hard refusal comes before "needs approval", which a yes could lift."""
+        refusing = [t for t in self.trips if t.enforced]
+        return next((t for t in refusing if t.kind != LoopType.NEEDS_APPROVAL), refusing[0] if refusing else None)
 
 
 class LoopDetected(Exception):
@@ -95,6 +103,22 @@ class LoopDetected(Exception):
         # Print the plain sentence when we have it; otherwise the numbers, without the internal "type" key.
         shown = summary or {k: v for k, v in details.items() if k != "type"}
         super().__init__(f"Loop detected ({loop_type}): {shown}")
+
+
+class RuleBroken(LoopDetected):
+    """Raised instead of running a call that breaks a tool rule. A LoopDetected, so existing handlers catch it."""
+
+    def __init__(self, rule_type: str, details: dict, summary: Optional[str] = None):
+        super().__init__(rule_type, details, summary)
+        self.args = (f"Rule broken ({rule_type}): {summary or details.get('rule')}",)
+
+
+def raise_for(decision: "Decision") -> None:
+    """Raise for the trip refusing this call, if any: RuleBroken for a tool rule, LoopDetected otherwise."""
+    trip = decision.blocking_trip
+    if trip:
+        error = RuleBroken if trip.kind in RULE_KINDS else LoopDetected
+        raise error(trip.kind.value, trip.details, trip.summary)
 
 
 class LoopGuardError(RuntimeError):
