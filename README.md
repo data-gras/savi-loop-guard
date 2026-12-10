@@ -16,7 +16,8 @@ saying "don't loop" cannot stop it; a check that sits in front of the tool call 
 ## Try it
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/data-gras/savi-loop-guard)
-No install needed: that button opens a ready-to-run browser workspace. Or on your own machine:
+No install needed: that button opens a ready-to-run browser workspace. When its terminal is ready,
+type `savi-loop-guard demo` and press Enter. Or on your own machine:
 
 ```bash
 pip install savi-loop-guard
