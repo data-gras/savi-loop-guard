@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/data-gras/savi-loop-guard/actions/workflows/test.yml/badge.svg)](https://github.com/data-gras/savi-loop-guard/actions/workflows/test.yml)
 
-**Stop an AI agent that is stuck in a loop before it burns your budget.**
+**Stop an AI agent that is stuck in a loop before it burns your budget, and refuse tool calls that break your rules.**
 Zero dependencies. No account, no API key, and nothing is sent over the network
 unless you switch on an alert. Starts in
 *shadow mode*, so you can see what it would block before it blocks anything.
@@ -259,6 +259,56 @@ guard = LoopGuard(
 
 ---
 
+## Rules on what a tool may do
+
+The same decorator can check a call's arguments before the call runs: a cap on a number,
+the domains a URL may point at, and a threshold above which someone has to approve.
+
+```python
+from loop_guard import LoopGuard, Rule
+
+def ask_a_person(request):            # your own function: Slack, a ticket, a CLI prompt
+    return input(f"{request['summary']}. Approve? [y/N] ") == "y"
+
+guard = LoopGuard(mode="shadow", approver=ask_a_person, rules=[
+    Rule.max("refund", "amount", 500),
+    Rule.approval_above("refund", "amount", 200),
+    Rule.allowed_domains("fetch_url", "url", ["api.stripe.com", "example.com"]),
+])
+
+@guard.protect(agent_id="support-bot")
+def refund(order_id, amount): ...
+```
+
+Or keep the rules in a JSON file and load them with `load_rules("rules.json")`:
+
+```json
+[
+  {"tool": "refund", "arg": "amount", "max": 500},
+  {"tool": "refund", "arg": "amount", "approval_above": 200},
+  {"tool": "fetch_url", "arg": "url", "allowed_domains": ["api.stripe.com", "example.com"], "mode": "shadow"}
+]
+```
+
+| Rule | Refuses the call when |
+|---|---|
+| `max` | the argument is above the limit, or is not a number the guard can read (text such as `"abc"`, `None`, NaN, infinity, `True`). Numbers sent as text, like `"120.50"`, are read. |
+| `allowed_domains` | the URL's host is not one of the domains or a subdomain of one. The host is the one the request really goes to, so `https://api.stripe.com@evil.com` and `https://api.stripe.com.evil.com` are refused, and so is a URL with no scheme. A list of URLs passes only if every one does. |
+| `approval_above` | the argument is above the threshold and your `approver` does not return `True`. It is asked only when the guard is enforcing and no other rule already refuses the call. With no approver, or an approver that fails, the call is refused. |
+
+Rules follow the guard's `mode`: in shadow they are logged and counted in the report, and
+the call runs. A rule can have its own `mode`, so a new rule can stay in shadow while the
+guard already enforces loops. A refused call raises `RuleBroken`, which is a
+`LoopDetected`, so an existing `except LoopDetected` still catches it.
+
+The rules read argument values in memory. Logs, alerts and the audit file name the rule,
+the argument and the limit, not the value, unless you pass `show_value=True` to a rule.
+A rule that names an argument the tool does not have fails when the decorator is applied,
+not silently at run time. `guard.update_rules([...], actor="you")` swaps the rules while
+running and writes who did it to the audit file.
+
+---
+
 ## Without the decorator
 
 If you would rather feed events yourself:
@@ -280,6 +330,10 @@ decision = guard.check_call(CallEvent(
 if not decision.allowed:
     ...                          # decision.blocking_trip.summary says why
 ```
+
+To check tool rules here too, pass the call's arguments by name:
+`guard.check_call(event, arguments={"query": "AI news"})`. Without them, rules for that tool
+are skipped and the guard logs a warning once.
 
 `check_call()` obeys `mode`. `check_before_call(event)` always refuses by raising
 `LoopDetected`, and `record()` plus `check()` is the original passive audit of remembered
@@ -311,6 +365,12 @@ the result is kept).
   The logs and alerts say "SHADOW" loudly so nobody mistakes it for protection.
 - **Rephrased retries slip past the same-arguments rule**, because the arguments differ.
   `tool_hammering` and `spike_score` signal on those, but they do not refuse calls.
+- **Tool rules see only the calls that go through the guard**, with their arguments: the
+  decorator, or `check_call(event, arguments=...)`. They check one argument against a fixed
+  limit; they do not add up amounts across calls, so ten refunds of 400 each pass a cap of 500.
+- **A rule check that fails inside the guard follows `fail_open`**, like every other check: with
+  the default `fail_open=True` the call is allowed and the error is logged. An approver that fails
+  is different: the call is refused.
 - **Audit signatures show a line was edited. They do not stop someone with the secret
   from writing new lines.**
 - **"Avoidable" spend is an estimate.** It adds up the cost of calls the guard would have refused,

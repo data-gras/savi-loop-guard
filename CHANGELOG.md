@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+- **Tool rules.** `Rule.max`, `Rule.allowed_domains` and `Rule.approval_above` check a call's arguments
+  before it runs, through the same `@guard.protect` decorator. Load them from JSON with `load_rules`.
+  They follow the guard's shadow or enforce mode, or their own `mode`. See "Rules on what a tool may do" in the README.
+- `approver=`: a function asked when an enforcing approval rule trips; only `True` lets the call run.
+- `RuleBroken`, raised for a refused rule. It is a `LoopDetected`, so existing handlers still catch it.
+- `check_call(event, arguments=...)` and `check_before_call(event, arguments=...)` check rules without the decorator.
+- `guard.update_rules(rules, actor=...)`, written to the audit file with the rules before and after.
+
+### Changed
+- Logs, the audit file and alerts keep one cooldown per rule, not one per kind of flag, so two different
+  rules broken by the same agent are both recorded.
+- Alerts for a broken rule have `event_type` `"rule_broken"`; loop alerts keep `"loop_detected"`.
+- When several rules refuse one call, the reason given is a hard refusal before "needs approval".
+
 ## 0.2.1
 
 - The demo's last hint now says "wrap your own tool with one decorator". It said "one line" and then showed three.

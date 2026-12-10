@@ -14,6 +14,9 @@ EXPECTED = {
     "03_async_agent.py": ["10 different pages fetched", "refused on attempt 6", "structural_loop"],
     "04_cost_cap.py": ["step 3: ran", "step 4: refused", "cost_cap"],
     "05_alerts_to_webhook.py": ["signature valid: True", "severity:        needs_action", "structural_loop"],
+    "06_tool_rules.py": ["would have refused 4 of 6 calls", "refund('A-3', 450): refused (needs_approval)",
+                         "refund('A-4', 900): refused (over_max)", "evil.example/',): refused (domain_not_allowed)",
+                         "refunds that ran: [150, 350]"],
 }
 
 

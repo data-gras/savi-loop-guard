@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "savi-loop-guard"
 dynamic = ["version"]
-description = "Zero-dependency guard for AI agents stuck in a loop: shadow mode first, then enforce"
+description = "Zero-dependency guard for AI agents: stops loops and tool calls that break your rules; shadow mode first, then enforce"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

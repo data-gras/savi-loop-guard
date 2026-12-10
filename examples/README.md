@@ -10,6 +10,7 @@ Every example runs offline with no API keys, from the repository root, after
 | [`03_async_agent.py`](03_async_agent.py) | The decorator on an `async def` tool | `python examples/03_async_agent.py` |
 | [`04_cost_cap.py`](04_cost_cap.py) | Stop a run when it has spent its budget | `python examples/04_cost_cap.py` |
 | [`05_alerts_to_webhook.py`](05_alerts_to_webhook.py) | A signed webhook alert, received and verified locally | `python examples/05_alerts_to_webhook.py` |
+| [`06_tool_rules.py`](06_tool_rules.py) | A refund cap, approval above a threshold and allowed domains, in shadow and then enforced | `python examples/06_tool_rules.py` |
 
 ## Try it on your own traffic
 
