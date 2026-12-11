@@ -35,6 +35,7 @@ class Rule:
     mode: Optional[str] = None        # None = follow the guard's mode
     show_value: bool = False          # put the argument's value in logs, alerts and the audit file
     name: str = ""                    # how logs and the audit file refer to this rule
+    min: Optional[float] = 0          # number rules refuse values below this; None allows any
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -48,15 +49,21 @@ class Rule:
             if not domains or not all(domains):
                 raise ValueError(f"rule {self.tool}.{self.arg}: allowed_domains needs at least one domain")
             object.__setattr__(self, "domains", domains)
+            object.__setattr__(self, "min", None)
         else:
             if _number(self.limit) is None:
                 raise ValueError(f"rule {self.tool}.{self.arg}: {self.kind} needs a number (got {self.limit!r})")
+            if self.min is not None:
+                low = _number(self.min)
+                if low is None or low > _number(self.limit):
+                    raise ValueError(f"rule {self.tool}.{self.arg}: min must be a number no larger than "
+                                     f"{self.limit}, or None (got {self.min!r})")
         if not self.name:
             object.__setattr__(self, "name", f"{self.tool}.{self.arg} {self.kind}")
 
     @classmethod
     def max(cls, tool: str, arg: str, limit: float, **options) -> "Rule":
-        """Refuse the call when `arg` is above `limit`, or is not a readable number."""
+        """Refuse the call when `arg` is above `limit`, below `min` (0 by default), or not a readable number."""
         return cls("max", tool, arg, limit=limit, **options)
 
     @classmethod
@@ -91,6 +98,11 @@ class Rule:
 
         number = _number(value)
         limit = _number(self.limit)
+        low = _number(self.min)
+        if number is not None and low is not None and number < low:
+            return make_trip(LoopType.BELOW_MIN, agent_id,
+                             f"agent '{agent_id}' called '{self.tool}' with '{self.arg}' below {self.min} "
+                             f"(the rule's minimum){shown}", enforce, minimum=self.min, **details)
         if number is not None and number <= limit:
             return None
         reason = f"above {self.limit}" if number is not None else "not a number the guard can read"
@@ -108,6 +120,8 @@ class Rule:
     def as_dict(self) -> dict:
         out = {"tool": self.tool, "arg": self.arg}
         out[self.kind] = list(self.domains) if self.kind == "allowed_domains" else self.limit
+        if self.kind != "allowed_domains" and self.min != 0:
+            out["min"] = self.min
         if self.mode is not None:
             out["mode"] = self.mode
         if self.show_value:
@@ -116,8 +130,8 @@ class Rule:
 
 
 def rule_from_dict(spec: dict) -> Rule:
-    """One rule from JSON: {"tool": "refund", "arg": "amount", "max": 500}, with optional "mode" and "show_value"."""
-    known = set(KINDS) | {"tool", "arg", "mode", "show_value", "name"}
+    """One rule from JSON: {"tool": "refund", "arg": "amount", "max": 500}, with optional "mode", "show_value" and "min"."""
+    known = set(KINDS) | {"tool", "arg", "mode", "show_value", "name", "min"}
     unknown = set(spec) - known
     if unknown:
         raise ValueError(f"unknown rule field(s) {sorted(unknown)} in {spec}")
@@ -129,7 +143,11 @@ def rule_from_dict(spec: dict) -> Rule:
     if kind == "allowed_domains":
         if not isinstance(spec[kind], list):
             raise ValueError(f"allowed_domains must be a list in {spec}")
+        if "min" in spec:
+            raise ValueError(f"min applies to number rules, not allowed_domains, in {spec}")
         return Rule(kind, spec.get("tool", ""), spec.get("arg", ""), domains=tuple(spec[kind]), **options)
+    if "min" in spec:
+        options["min"] = spec["min"]
     return Rule(kind, spec.get("tool", ""), spec.get("arg", ""), limit=spec[kind], **options)
 
 
@@ -154,12 +172,19 @@ def _number(value) -> Optional[Decimal]:
 
 
 def _host(url) -> Optional[str]:
-    """The host a URL really points at, lower-case, or None. user@host and ports are handled by urlsplit."""
+    """The host of an http(s) URL, lower-case, or None when the URL is one HTTP clients may read differently."""
     if not isinstance(url, str):
         return None
+    url = url.strip()
+    # urlsplit reads https://evil.com\@ok.com as ok.com, but requests connects to evil.com.
+    if any(c == "\\" or c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
+        return None
     try:
-        host = urlsplit(url.strip()).hostname
+        parts = urlsplit(url)
+        host = parts.hostname
     except ValueError:
+        return None
+    if parts.scheme.lower() not in ("http", "https") or "@" in parts.netloc:
         return None
     return _clean_host(host) if host else None
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+- **`allowed_domains` let `https://evil.com\@api.stripe.com` through.** Python's `urlsplit` reads the host as
+  `api.stripe.com`, but `requests` connects to `evil.com`. The rule now refuses any URL with a backslash, a space,
+  a control character or a `user@` part, and any scheme other than `http` and `https`.
+- **`max` and `approval_above` let negative values through,** so `refund(amount=-50000)` passed a cap of 5000.
+  Both rules now refuse values below a minimum, reported as `below_min`.
+
+### Changed
+- `Rule.max` and `Rule.approval_above` take `min=` (default 0; `"min"` in JSON). Pass `min=None` to keep the
+  0.3.0 behaviour for arguments that can be negative.
+- `https://user@api.stripe.com/` is now refused. It used to pass because the host is allowed.
+
 ## 0.3.0
 
 ### Added
