@@ -108,6 +108,55 @@ def test_async_tools_are_checked():
         asyncio.run(refund(900))
 
 
+# Minimum: 0 unless set, so a negative amount cannot slip under a cap
+
+@pytest.mark.parametrize("value", [-1, -50000, "-0.01", -0.5])
+def test_a_negative_value_is_refused_by_default(value):
+    refund = refund_tool(make_guard([Rule.max("refund", "amount", 5000)]))
+    with pytest.raises(RuleBroken) as raised:
+        refund("o1", amount=value)
+    assert raised.value.loop_type == "below_min"
+    assert "below 0" in str(raised.value)
+
+
+def test_zero_is_allowed_by_default():
+    refund = refund_tool(make_guard([Rule.max("refund", "amount", 5000)]))
+    assert refund("o1", amount=0) == {"refunded": 0}
+
+
+def test_min_none_allows_negative_values_and_a_set_min_is_kept():
+    adjust = refund_tool(make_guard([Rule.max("refund", "amount", 50, min=None)]))
+    assert adjust("o1", amount=-40) == {"refunded": -40}
+    floor = refund_tool(make_guard([Rule.max("refund", "amount", 50, min=10)]))
+    assert floor("o1", amount=10) == {"refunded": 10}
+    with pytest.raises(RuleBroken):
+        floor("o2", amount=9)
+
+
+def test_a_negative_value_under_an_approval_rule_is_refused_without_asking():
+    asked = []
+    refund = refund_tool(make_guard([Rule.approval_above("refund", "amount", 200)],
+                                    approver=lambda r: asked.append(r) or True))
+    with pytest.raises(RuleBroken) as raised:
+        refund("o1", amount=-500)
+    assert raised.value.loop_type == "below_min" and asked == []
+
+
+def test_shadow_mode_counts_a_negative_value_and_runs_the_call():
+    guard = make_guard([Rule.max("refund", "amount", 5000)], mode="shadow")
+    assert refund_tool(guard)("o1", amount=-50000) == {"refunded": -50000}
+    assert guard.report().agents["support-bot"].would_refuse == 1
+
+
+def test_min_loads_from_json_and_round_trips():
+    rules = [rule_from_dict({"tool": "refund", "arg": "amount", "max": 500, "min": None}),
+             rule_from_dict({"tool": "refund", "arg": "amount", "max": 500, "min": 5}),
+             rule_from_dict({"tool": "refund", "arg": "amount", "max": 500})]
+    assert [r.min for r in rules] == [None, 5, 0]
+    assert "min" not in rules[2].as_dict()
+    assert [rule_from_dict(r.as_dict()) for r in rules] == rules
+
+
 # Allowed domains
 
 DOMAINS = ["api.stripe.com", "example.com"]
@@ -136,6 +185,17 @@ def test_allowed_urls_pass(url):
     "https://notexample.com/",                 # ends with an allowed name but is another domain
     "https://api.stripe.com.evil.com/",        # an allowed name used as a subdomain of another domain
     "https://api.stripe.com@evil.com/",        # user@host: the request goes to evil.com
+    "https://evil.com\\@api.stripe.com/",     # urlsplit says api.stripe.com, requests connects to evil.com
+    "https://evil.com\\\\@api.stripe.com/",
+    "https://evil.com/\\api.stripe.com",      # a backslash anywhere is refused
+    "https://user@api.stripe.com/",            # any user@ part is refused, even before an allowed host
+    "https://evil.com\t@api.stripe.com/",      # urlsplit drops the tab; refuse rather than guess
+    "https://evil.com\n.api.stripe.com/",
+    "https://api.stripe.com /v1",
+    "https://api.stripe.com\x00.evil.com/",
+    "ftp://api.stripe.com/file",               # only http and https
+    "file://api.stripe.com/etc/passwd",
+    "javascript://api.stripe.com/%0aalert(1)",
     "api.stripe.com/v1",                       # no scheme, so no host the guard can trust
     "",
     None,
@@ -279,6 +339,9 @@ def test_rules_load_from_json(tmp_path):
     ({"tool": "fetch", "arg": "url", "allowed_domains": "example.com"}, "must be a list"),
     ({"tool": "", "arg": "amount", "max": 5}, "tool name"),
     ({"tool": "refund", "arg": "amount", "max": 5, "mode": "block"}, "rule mode"),
+    ({"tool": "refund", "arg": "amount", "max": 5, "min": 10}, "no larger than"),
+    ({"tool": "refund", "arg": "amount", "max": 5, "min": "low"}, "no larger than"),
+    ({"tool": "fetch", "arg": "url", "allowed_domains": ["example.com"], "min": 0}, "number rules"),
 ])
 def test_a_bad_rule_is_refused_when_it_is_made(spec, message):
     with pytest.raises(ValueError, match=message):

@@ -22,6 +22,7 @@ class LoopType(str, Enum):
 
     # Tool rules (rules.py): what a call may do, judged on its arguments
     OVER_MAX = "over_max"                      # a number argument above the rule's limit
+    BELOW_MIN = "below_min"                    # a number argument below the rule's minimum (0 unless set)
     DOMAIN_NOT_ALLOWED = "domain_not_allowed"  # a URL argument outside the allowed domains
     NEEDS_APPROVAL = "needs_approval"          # above the approval threshold and not approved
 
@@ -37,13 +38,13 @@ class LoopType(str, Enum):
 
 
 # Kinds that refuse the call when the guard is enforcing.
-RULE_KINDS = {LoopType.OVER_MAX, LoopType.DOMAIN_NOT_ALLOWED, LoopType.NEEDS_APPROVAL}
+RULE_KINDS = {LoopType.OVER_MAX, LoopType.BELOW_MIN, LoopType.DOMAIN_NOT_ALLOWED, LoopType.NEEDS_APPROVAL}
 REFUSING_KINDS = {LoopType.VELOCITY, LoopType.STRUCTURAL, LoopType.PAUSED, LoopType.STEP_CAP,
                   LoopType.COST_CAP} | RULE_KINDS
 
 # Kinds worth alerting a human about. PAUSED is left out because the VELOCITY alert already told them.
 ALERT_KINDS = {LoopType.VELOCITY, LoopType.STRUCTURAL, LoopType.STEP_CAP, LoopType.COST_CAP,
-               LoopType.SPIKE_SCORE, LoopType.OVER_MAX, LoopType.DOMAIN_NOT_ALLOWED}   # not SAME_RESULT: tools with a fixed reply like {"ok": true} would page people
+               LoopType.SPIKE_SCORE, LoopType.OVER_MAX, LoopType.BELOW_MIN, LoopType.DOMAIN_NOT_ALLOWED}   # not SAME_RESULT: tools with a fixed reply like {"ok": true} would page people
 
 
 @dataclass

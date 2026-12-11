@@ -4,7 +4,7 @@ from loop_guard.limits import Limits
 from loop_guard.protect import fingerprint_args
 from loop_guard.rules import Rule, load_rules, rule_from_dict
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 __all__ = [
     "LoopGuard", "CallEvent", "LoopType", "LoopDetected", "LoopGuardError",

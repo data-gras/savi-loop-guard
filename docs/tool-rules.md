@@ -40,9 +40,9 @@ Or keep the rules in a JSON file and load them with `load_rules("rules.json")`:
 
 | Rule | Refuses the call when |
 |---|---|
-| `max` | the argument is above the limit, or is not a number the guard can read (text such as `"abc"`, `None`, NaN, infinity, `True`). Numbers sent as text, like `"120.50"`, are read. |
-| `allowed_domains` | the URL's host is not one of the domains or a subdomain of one. The host is the one the request really goes to, so `https://api.stripe.com@evil.com` and `https://api.stripe.com.evil.com` are refused, and so is a URL with no scheme. A list of URLs passes only if every one does. |
-| `approval_above` | the argument is above the threshold and your `approver` does not return `True`. It is asked only when the guard is enforcing and no other rule already refuses the call. With no approver, or an approver that fails, the call is refused. |
+| `max` | the argument is above the limit, below the minimum (`below_min`), or is not a number the guard can read (text such as `"abc"`, `None`, NaN, infinity, `True`). Numbers sent as text, like `"120.50"`, are read. The minimum is 0, so `refund(amount=-50000)` is refused; set `min=` to another number, or `min=None` to allow any value below the limit. |
+| `allowed_domains` | the URL's host is not one of the domains or a subdomain of one. Only `http` and `https` URLs pass. A URL that HTTP clients could read differently is refused: one with a backslash, a space or a control character, or with a `user@` part before the host. So `https://evil.com\@api.stripe.com`, `https://api.stripe.com@evil.com` and `https://api.stripe.com.evil.com` are refused, and so is a URL with no scheme. A list of URLs passes only if every one does. |
+| `approval_above` | the argument is above the threshold and your `approver` does not return `True`. It is asked only when the guard is enforcing and no other rule already refuses the call. With no approver, or an approver that fails, the call is refused. A value below the minimum (0 unless you set `min=`) is refused without asking. |
 
 Rules follow the guard's `mode`: in shadow they are logged and counted in the report, and
 the call runs. A rule can have its own `mode`, so a new rule can stay in shadow while the
