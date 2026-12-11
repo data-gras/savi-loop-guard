@@ -11,12 +11,12 @@ It starts in *shadow mode*: it tells you what it would refuse, and refuses nothi
 
 ## Tested on 1,159 public agent runs
 
-We replayed 32,590 recorded tool calls through the loop checks at their default settings. The question that matters most
-for a tool that blocks things is how often it blocks good work:
+We replayed 32,590 recorded tool calls through the loop checks in version 0.3.0, at their default settings.
+This is how often they would have refused a run that didn't look stuck:
 
 | Rule | Refused, out of 1,153 runs without a clear loop |
 |---|---|
-| Same call repeated | 5, and on inspection all five were loops after all |
+| Same call repeated | 5. We checked all five, and each was a loop |
 | Too many calls at once (20 in 30 seconds) | 63 (5.5%). It trips when an agent asks for many calls in one reply, so raise the limit if yours do |
 
 The other 6 runs had a clear loop, and the repeat rule caught all 6. That is a small set, and these
@@ -39,7 +39,7 @@ STEP 1 - SHADOW mode (the default): the guard watches and reports, nothing is bl
   runaway-burst    26 calls   would block: 5   first at call 21: agent 'runaway-burst' made 21 calls in 8s (limit 20 per 30s); paused for 120s
 ```
 
-**Then try it on your own logs,** before you change any code:
+**Then try it on your own logs,** without changing your agent:
 
 ```bash
 savi-loop-guard replay --sample             # a small trace that ships with the package
@@ -82,17 +82,17 @@ function plays the model that falls for it, so you can run
 - **Step and cost caps:** stop a run at a number of calls or an amount of money. Off until you set them;
   a money cap also needs you to pass in what each call cost.
 - **Tool rules:** a limit on a number, a list of allowed web domains, or approval from a person.
-- **Warning signs:** spikes, circular calls and similar patterns are reported, not refused.
+- **Warning signs:** spikes, circular calls and similar patterns are reported. By default they refuse nothing.
 
 ![How savi-loop-guard works: an agent's tool call passes through the guard, which checks a speed limit (calls per time window), repeated calls with the same tool and arguments, step and cost caps, behaviour signals (spikes, hammering, circular calls) and tool rules (limits per tool, or hold for approval). If no rule is broken the call runs. If one is, enforce mode refuses it before it runs, or asks a person to approve; shadow mode, the default, only logs it. Reports show calls, refusals, spend and avoidable spend; an optional signed audit log records flags and changes; alerts go to Slack, PagerDuty, a webhook or email.](https://raw.githubusercontent.com/data-gras/savi-loop-guard/main/docs/images/loop-guard-overview.png)
 
 ## Where this fits
 
-These work together. Most agents that can spend money or change data need more than one.
+They work together. If your agent can spend money or change data, use more than one.
 
 | Approach | Good for | What it misses |
 |---|---|---|
-| Instruction in the system prompt | Steering the model, at no cost | It is a request. A prompt injection can talk the model out of it |
+| Instruction in the system prompt | Steering the model with no extra code | It is a request. A prompt injection can talk the model out of it |
 | Sandbox and permissions | Containing what code can reach | A permitted action used badly, such as a refund that is too large or a call repeated all night |
 | Gateway in front of the model | Keys, budgets and limits across teams | Tool calls that run inside your app and never pass through it |
 | **savi-loop-guard** | Checking each tool call and its arguments, inside your app, before it runs | Calls that do not go through it, and totals across several processes |
@@ -101,11 +101,12 @@ These work together. Most agents that can spend money or change data need more t
 
 - **You run code you don't trust.** Use a sandbox. This runs inside your process and cannot contain it.
 - **You need one limit across many workers.** Each process keeps its own counts.
-- **You need limits on totals.** Rules check one call at a time: ten refunds of 400 pass a cap of 500.
+- **You need a limit on a total amount,** such as refunds per day. Tool rules check one call at a time:
+  ten refunds of 400 pass a cap of 500.
 - **You can't wrap the tools,** because they run on someone else's service or aren't in Python 3.11 or later.
-- **You want to filter what the model says.** This checks what it does.
+- **You want to filter the model's text.** This only checks tool calls.
 
-All the [known limits](https://github.com/data-gras/savi-loop-guard/blob/main/docs/limits.md) are written down.
+See the full [list of limits](https://github.com/data-gras/savi-loop-guard/blob/main/docs/limits.md).
 
 ## More
 
