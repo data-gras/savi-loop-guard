@@ -1,6 +1,6 @@
 # Rules on what a tool may do
 
-The same decorator can check a call's arguments before the call runs: a cap on a number,
+The `@guard.protect` decorator can check a call's arguments before the call runs: a cap on a number,
 the domains a URL may point at, and a threshold above which someone has to approve.
 
 A line in the system prompt cannot stop a model that falls for a prompt injection. A rule

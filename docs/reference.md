@@ -2,7 +2,7 @@
 
 ## When a call is refused
 
-Catch it where it suits you:
+In `enforce` mode a refused call raises `LoopDetected`. Catch it like any exception:
 
 ```python
 from loop_guard import LoopDetected

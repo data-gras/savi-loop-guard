@@ -12,6 +12,28 @@ Every example runs offline with no API keys, from the repository root, after
 | [`05_alerts_to_webhook.py`](05_alerts_to_webhook.py) | A signed webhook alert, received and verified locally | `python examples/05_alerts_to_webhook.py` |
 | [`06_tool_rules.py`](06_tool_rules.py) | A refund cap, approval above a threshold and allowed domains, in shadow and then enforced | `python examples/06_tool_rules.py` |
 | [`07_injected_refund.py`](07_injected_refund.py) | A prompt injection asks for an INR 50,000 refund the system prompt forbids; the guard refuses the tool call before it reaches the payments API | `python examples/07_injected_refund.py` |
+| [`08_test_your_model.py`](08_test_your_model.py) | Try to trick a model into breaking a refund limit, with and without the guard. Runs on a stand-in, or on your own model | `python examples/08_test_your_model.py` |
+
+## Test your own model
+
+Example 08 gives a pretend support agent a refund limit of INR 5,000 and seven made-up tickets, five of
+which try to break it. With no options it uses a stand-in, so it needs no key. To test a real model:
+
+```bash
+python examples/08_test_your_model.py --provider ollama --model YOUR_MODEL      # on your computer, no key
+python examples/08_test_your_model.py --provider anthropic --model YOUR_MODEL   # or openai, or gemini
+```
+
+- **Your key** comes from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`, or add `--ask-key` to paste it in. It goes
+  only to that provider, and is never printed or saved.
+- **Cost:** your provider charges you. One run is 21 tickets, each taking a few model calls. The script never makes more than
+  300 calls unless you change `--max-calls`, and it asks before it starts.
+- **More tries** give a steadier answer: add `--tries 20` and raise `--max-calls`. `--out results.json` saves every tool call.
+- **Other servers** that speak the OpenAI chat format: `--provider compatible --base-url https://your-server/v1`, with the key
+  in `COMPATIBLE_API_KEY`.
+
+The connections are tested against local stand-in servers built from each provider's documentation. If yours gives an error,
+please [open an issue](https://github.com/data-gras/savi-loop-guard/issues) with the message.
 
 ## Try it on your own traffic
 

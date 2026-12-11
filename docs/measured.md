@@ -2,7 +2,7 @@
 
 The test replays 1,159 real agent runs (32,590 tool calls, mostly Claude Code) from the public
 [Exgentic/agent-llm-traces](https://huggingface.co/datasets/Exgentic/agent-llm-traces)
-dataset through this version, with default settings and the runs' own timestamps. The
+dataset through savi-loop-guard 0.3.0, with default settings and the runs' own timestamps. The
 data does not say which runs looped, so the test uses one strict label: a run is a clear
 loop if one call (same tool, same arguments) got the same result 6 or more times in a row.
 That marks 6 runs; the other 1,153 are runs without a clear loop.

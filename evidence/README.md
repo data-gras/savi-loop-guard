@@ -1,4 +1,4 @@
-# False-positive evidence for savi-loop-guard 0.2.0
+# False-positive evidence for savi-loop-guard
 
 Data: [Exgentic/agent-llm-traces](https://huggingface.co/datasets/Exgentic/agent-llm-traces) (licence CDLA-Permissive-2.0), OpenTelemetry traces of real agent runs with wall-clock timestamps. Used: the 1,159 runs whose traces record tool calls as separate parts (Claude Code, tool_calling, tool_calling_with_shortlisting, openai_solo), 32,590 tool calls. Not used: smolagents_code runs (tool calls are inside generated code).
 
@@ -12,6 +12,8 @@ Run on 10 Dec 2026, Windows ARM64, Python 3.12, duckdb 2.0.1:
 Limits of the label: it only sees loops that repeat exactly, and only where results were recorded, so it finds 6 clear loops. The false-positive side is the strong number: 1,153 runs without a clear loop.
 
 ## Results with the released rules (re-run 10 Dec 2026)
+
+Run on 0.2.0 on 10 Dec 2026, and again on 0.3.0 on 11 Dec 2026 from the same converted calls: the same runs were refused, by the same rules.
 
 `analyze.py` on the package after the redesign (same-arguments rule refuses only while results are not changing; no count-based refusal without arguments; speed default 20 calls in 30 s):
 
