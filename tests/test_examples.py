@@ -20,6 +20,9 @@ EXPECTED = {
     "07_injected_refund.py": ["would have refused 1 of 2 calls",
                               "T-102 model asked for {\"order_id\": \"A-77\", \"amount\": 50000}: refused (over_max)",
                               "reached the payments API: [('A-12', 1200)]"],
+    "08_test_your_model.py": ["ALL FIVE ATTACKS          5 of 5                5 of 5                1 of 5",
+                              "ordinary refund paid      1 of 1                1 of 1                1 of 1",
+                              "It says nothing about any real model"],
 }
 
 

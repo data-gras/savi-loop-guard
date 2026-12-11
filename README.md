@@ -47,7 +47,7 @@ savi-loop-guard replay your_trace.jsonl     # your own
 ```
 
 This shows what the guard would have refused, without printing the arguments. Your file needs one JSON object per line, with `agent_id`,
-`tool` and `timestamp`. [File format and seven runnable examples](https://github.com/data-gras/savi-loop-guard/blob/main/examples/README.md).
+`tool` and `timestamp`. [File format and eight runnable examples](https://github.com/data-gras/savi-loop-guard/blob/main/examples/README.md).
 
 ## Use it in your agent
 
